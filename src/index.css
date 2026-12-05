@@ -1,0 +1,134 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-charcoal: #171717;
+  --color-charcoal-soft: #1f1f1e;
+  --color-ivory: #f5f0e8;
+  --color-ivory-deep: #ede5d8;
+  --color-olive: #626b50;
+  --color-olive-deep: #4d553e;
+  --color-beige: #d8c8ae;
+  --color-gold: #b89a65;
+  --color-gold-light: #cdb486;
+  --color-ink: #2b2925;
+  --color-muted: #6f6a60;
+  --color-error: #b4533f;
+
+  --font-serif: 'Cormorant Garamond', 'Cormorant', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --ease-elegant: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-swift: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --tracking-label: 0.32em;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    @apply bg-ivory font-sans text-ink antialiased;
+    font-feature-settings: 'kern', 'liga';
+    font-variant-numeric: lining-nums;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-charcoal);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  section[id] {
+    scroll-margin-top: 4.5rem;
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-gold);
+    outline-offset: 4px;
+  }
+
+  img {
+    @apply select-none;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.55;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
+}
+
+@layer components {
+  /* Small uppercase label above headings */
+  .eyebrow {
+    @apply font-sans text-[0.68rem] font-medium uppercase tracking-[var(--tracking-label)] text-gold;
+  }
+
+  .display {
+    @apply font-serif font-normal leading-[1.02] tracking-[-0.01em];
+  }
+
+  .container-x {
+    @apply mx-auto w-full max-w-[1360px] px-6 sm:px-10 lg:px-14;
+  }
+
+  .section-y {
+    @apply py-24 sm:py-28 lg:py-40;
+  }
+
+  /* Underline that grows from the left on hover */
+  .link-line {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition: background-size 0.5s var(--ease-elegant);
+  }
+  .link-line:hover,
+  .link-line:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  /* Subtle film grain for dark sections */
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes testimonial-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}

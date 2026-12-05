@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>La Tavola — Modern Italian Restaurant &amp; Fine Dining</title>
+    <meta
+      name="description"
+      content="La Tavola is a modern Italian restaurant pairing traditional recipes with contemporary fine dining. Handmade pasta, wood-fired pizza and seasonal Italian cuisine. Reserve your table today."
+    />
+    <meta name="theme-color" content="#171717" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://latavola.example/" />
+
+    <!-- Open Graph / social -->
+    <meta property="og:type" content="restaurant" />
+    <meta property="og:site_name" content="La Tavola" />
+    <meta property="og:title" content="La Tavola — A Taste of Italy, At Every Table" />
+    <meta
+      property="og:description"
+      content="Authentic Italian cuisine, crafted with passion and served with elegance. Handmade pasta, wood-fired pizza and a curated Italian wine list."
+    />
+    <meta property="og:url" content="https://latavola.example/" />
+    <meta
+      property="og:image"
+      content="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200&h=630&q=80&auto=format&fit=crop"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Plated dish on a candlelit dining table at La Tavola" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Fonts & image CDN -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://images.unsplash.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600&display=swap"
+    />
+    <link
+      rel="preload"
+      as="image"
+      fetchpriority="high"
+      href="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1920&q=75&auto=format&fit=crop"
+      imagesrcset="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=768&q=75&auto=format&fit=crop 768w, https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1280&q=75&auto=format&fit=crop 1280w, https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1920&q=75&auto=format&fit=crop 1920w"
+      imagesizes="100vw"
+    />
+
+    <!--
+      Structured data. NOTE: La Tavola is a FICTIONAL restaurant created for a demo.
+      Address, telephone and email below are placeholders and must be replaced before launch.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": "La Tavola",
+        "description": "Fictional demo restaurant: modern Italian cuisine combining traditional recipes with contemporary fine dining. All contact details are placeholders.",
+        "url": "https://latavola.example/",
+        "image": "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200&q=80&auto=format&fit=crop",
+        "servesCuisine": ["Italian", "Mediterranean"],
+        "priceRange": "€€€",
+        "telephone": "+39 06 0000 0000",
+        "email": "reservations@latavola.example",
+        "acceptsReservations": "True",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Via della Tavola 18 (fictional placeholder address)",
+          "addressLocality": "Rome",
+          "postalCode": "00186",
+          "addressCountry": "IT"
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Tuesday", "Wednesday", "Thursday"],
+            "opens": "12:00",
+            "closes": "23:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Friday", "Saturday"],
+            "opens": "12:00",
+            "closes": "23:30"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": "Sunday",
+            "opens": "12:00",
+            "closes": "22:00"
+          }
+        ],
+        "sameAs": ["https://www.instagram.com/", "https://www.facebook.com/"]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <p style="padding: 2rem; font-family: serif">
+        La Tavola — Modern Italian restaurant. Please enable JavaScript to view the full website.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
