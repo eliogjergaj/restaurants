@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ChevronRight } from 'lucide-react'
 import { photoSrcSet, photoUrl, type PhotoKey } from '../lib/images'
 import { Link } from '../router'
+import { useI18n } from '../i18n/useI18n'
 
 interface PageHeroProps {
   eyebrow: string
@@ -21,6 +22,7 @@ const ease = [0.22, 1, 0.36, 1] as const
 /** Cinematic banner at the top of every inner page, holding the page's single <h1>. */
 export function PageHero({ eyebrow, title, intro, photo, alt, crumb, position = 'center' }: PageHeroProps) {
   const reduce = useReducedMotion()
+  const { t, to } = useI18n()
   const rise = (delay: number) => ({
     initial: reduce ? { opacity: 0 } : { opacity: 0, y: 28 },
     animate: { opacity: 1, y: 0 },
@@ -52,11 +54,11 @@ export function PageHero({ eyebrow, title, intro, photo, alt, crumb, position = 
       />
 
       <div className="container-x pb-16 pt-36 sm:pb-20 lg:pb-24">
-        <motion.nav {...rise(0.15)} aria-label="Breadcrumb">
+        <motion.nav {...rise(0.15)} aria-label={t.pageHero.breadcrumb}>
           <ol className="flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.22em] text-ivory/55">
             <li>
-              <Link to="/" className="transition-colors hover:text-gold">
-                Home
+              <Link to={to('home')} className="transition-colors hover:text-gold">
+                {t.pageHero.home}
               </Link>
             </li>
             <li aria-hidden>

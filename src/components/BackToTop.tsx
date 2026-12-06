@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowUp } from 'lucide-react'
 import { useScrolledPast } from '../hooks/useScrolledPast'
+import { useI18n } from '../i18n/useI18n'
 
 export function BackToTop() {
   const visible = useScrolledPast(900)
+  const { t } = useI18n()
 
   return (
     <AnimatePresence>
@@ -11,7 +13,7 @@ export function BackToTop() {
         <motion.button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          aria-label="Back to top"
+          aria-label={t.backToTop}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}

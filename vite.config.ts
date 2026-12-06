@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -36,9 +36,28 @@ function prerenderedPreview(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), prerenderedPreview()],
-  define: {
-    __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
-  },
+/** Accepts "069 123 4567", "+355 69 123 4567" or "355691234567"; returns international digits. */
+function normalizeWhatsAppNumber(raw: string): string {
+  let digits = raw.replace(/\D/g, '')
+  if (digits.startsWith('00')) digits = digits.slice(2)
+  // Albanian national format (0 + 9 digits) → +355 international format.
+  if (digits.startsWith('0') && digits.length === 10) digits = `355${digits.slice(1)}`
+  return digits
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const whatsapp = normalizeWhatsAppNumber(env.VITE_WHATSAPP_NUMBER ?? '')
+  if (!whatsapp) {
+    console.warn('[La Tavola] VITE_WHATSAPP_NUMBER is not set in .env.local: WhatsApp buttons will not work.')
+  }
+
+  return {
+    plugins: [react(), tailwindcss(), prerenderedPreview()],
+    define: {
+      __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
+      // Only the encoded form is embedded in the bundle; the plain number never is.
+      __WHATSAPP_B64__: JSON.stringify(whatsapp ? Buffer.from(whatsapp).toString('base64') : ''),
+    },
+  }
 })

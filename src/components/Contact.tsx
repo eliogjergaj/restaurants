@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { Clock, Mail, MapPin, Navigation, Phone } from 'lucide-react'
+import { CalendarCheck, Clock, MapPin, Navigation } from 'lucide-react'
 import { OPENING_HOURS, SITE } from '../data/site'
 import { SectionHeading } from './ui/SectionHeading'
 import { Reveal } from './ui/Reveal'
 import { ButtonLink, Button } from './ui/Button'
-import { FacebookIcon, InstagramIcon } from './ui/SocialIcons'
+import { FacebookIcon, InstagramIcon, WhatsAppIcon } from './ui/SocialIcons'
+import { openWhatsApp } from '../lib/contact'
+import { Link } from '../router'
+import { useI18n } from '../i18n/useI18n'
 
 const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SITE.mapQuery)}`
 const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(SITE.mapQuery)}&z=16&output=embed`
@@ -38,19 +41,21 @@ function MapIllustration() {
 export function Contact() {
   const [mapLoaded, setMapLoaded] = useState(false)
   const [mapReady, setMapReady] = useState(false)
+  const { t, pick, to } = useI18n()
+  const c = t.contact
 
   return (
     <section id="contact" aria-labelledby="contact-title" className="section-y bg-ivory">
       <div className="container-x">
         <SectionHeading
           id="contact-title"
-          eyebrow="Visit Us"
+          eyebrow={c.eyebrow}
           title={
             <>
-              Find Your Way <em className="text-olive">to the Table</em>
+              {c.titleA} <em className="text-olive">{c.titleB}</em>
             </>
           }
-          intro="Tucked into a quiet street a few steps from Piazza Navona, in the historic heart of Rome."
+          intro={c.intro}
         />
 
         <div className="mt-16 grid gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-16">
@@ -60,43 +65,47 @@ export function Contact() {
                 <li className="flex gap-5 py-6">
                   <MapPin aria-hidden className="mt-1 size-5 shrink-0 text-gold" strokeWidth={1.25} />
                   <div>
-                    <h3 className="eyebrow !text-muted">Address</h3>
+                    <h3 className="eyebrow !text-muted">{c.address}</h3>
                     <p className="mt-2 font-serif text-2xl text-charcoal">{SITE.address.street}</p>
                     <p className="text-muted">{SITE.address.city}</p>
-                    <p className="mt-2 inline-block border border-gold/40 px-2 py-0.5 text-[0.62rem] uppercase tracking-[0.15em] text-[#8a6f3f]">
-                      {SITE.address.note}
+                    <p className="mt-2 inline-block border border-gold/40 px-2 py-0.5 text-[0.66rem] uppercase tracking-[0.15em] text-gold-deep">
+                      {pick(SITE.address.note)}
                     </p>
                   </div>
                 </li>
                 <li className="flex gap-5 py-6">
-                  <Phone aria-hidden className="mt-1 size-5 shrink-0 text-gold" strokeWidth={1.25} />
+                  <CalendarCheck aria-hidden className="mt-1 size-5 shrink-0 text-gold" strokeWidth={1.25} />
                   <div>
-                    <h3 className="eyebrow !text-muted">Phone</h3>
-                    <a href={SITE.phoneHref} className="link-line mt-2 inline-block font-serif text-2xl text-charcoal">
-                      {SITE.phone}
-                    </a>
-                    <p className="text-xs text-muted">Placeholder number</p>
-                  </div>
-                </li>
-                <li className="flex gap-5 py-6">
-                  <Mail aria-hidden className="mt-1 size-5 shrink-0 text-gold" strokeWidth={1.25} />
-                  <div className="min-w-0">
-                    <h3 className="eyebrow !text-muted">Email</h3>
-                    <a href={`mailto:${SITE.email}`} className="link-line mt-2 inline-block break-all font-serif text-2xl text-charcoal">
-                      {SITE.email}
-                    </a>
-                    <p className="text-xs text-muted">Placeholder address</p>
+                    <h3 className="eyebrow !text-muted">{c.reach}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">{c.reachText}</p>
+                    <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
+                      <button
+                        type="button"
+                        onClick={() => openWhatsApp(c.whatsappMessage)}
+                        className="link-line tap-area inline-flex cursor-pointer items-center gap-2 pb-1 text-[0.7rem] font-medium uppercase tracking-[0.2em] text-charcoal"
+                      >
+                        <WhatsAppIcon className="size-4 text-olive" />
+                        {c.whatsapp}
+                      </button>
+                      <Link
+                        to={to('reservations')}
+                        className="link-line tap-area inline-flex items-center gap-2 pb-1 text-[0.7rem] font-medium uppercase tracking-[0.2em] text-charcoal"
+                      >
+                        <CalendarCheck aria-hidden className="size-4 text-olive" strokeWidth={1.5} />
+                        {c.bookOnline}
+                      </Link>
+                    </div>
                   </div>
                 </li>
                 <li className="flex gap-5 py-6">
                   <Clock aria-hidden className="mt-1 size-5 shrink-0 text-gold" strokeWidth={1.25} />
                   <div className="flex-1">
-                    <h3 className="eyebrow !text-muted">Opening Hours</h3>
+                    <h3 className="eyebrow !text-muted">{c.hours}</h3>
                     <dl className="mt-3 space-y-1.5 text-sm">
                       {OPENING_HOURS.map((h) => (
-                        <div key={h.days} className="flex justify-between gap-4">
-                          <dt className="text-muted">{h.days}</dt>
-                          <dd className={h.closed ? 'italic text-muted' : 'text-charcoal'}>{h.hours}</dd>
+                        <div key={h.days.en} className="flex justify-between gap-4">
+                          <dt className="text-muted">{pick(h.days)}</dt>
+                          <dd className={h.closed ? 'italic text-muted' : 'text-charcoal'}>{pick(h.hours)}</dd>
                         </div>
                       ))}
                     </dl>
@@ -108,15 +117,15 @@ export function Contact() {
             <div className="mt-10 flex flex-wrap items-center gap-4">
               <ButtonLink href={directionsUrl} target="_blank" rel="noopener noreferrer" variant="dark">
                 <Navigation aria-hidden className="size-3.5" strokeWidth={1.5} />
-                Get Directions
-                <span className="sr-only">(opens Google Maps in a new tab)</span>
+                {c.directions}
+                <span className="sr-only">{c.directionsSr}</span>
               </ButtonLink>
               <div className="flex gap-2">
                 <a
                   href={SITE.social.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Instagram (opens in a new tab)"
+                  aria-label={`Instagram ${c.newTab}`}
                   className="flex size-12 items-center justify-center border border-charcoal/20 text-charcoal transition-colors hover:border-gold hover:bg-gold hover:text-charcoal"
                 >
                   <InstagramIcon />
@@ -125,7 +134,7 @@ export function Contact() {
                   href={SITE.social.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Facebook (opens in a new tab)"
+                  aria-label={`Facebook ${c.newTab}`}
                   className="flex size-12 items-center justify-center border border-charcoal/20 text-charcoal transition-colors hover:border-gold hover:bg-gold hover:text-charcoal"
                 >
                   <FacebookIcon />
@@ -140,11 +149,11 @@ export function Contact() {
                 <>
                   {!mapReady && (
                     <div role="status" className="absolute inset-0 flex items-center justify-center text-sm text-muted">
-                      Loading map…
+                      {c.loadingMap}
                     </div>
                   )}
                   <iframe
-                    title="Map showing the area around La Tavola in central Rome"
+                    title={c.mapTitle}
                     src={embedUrl}
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
@@ -167,12 +176,11 @@ export function Contact() {
                   </div>
                   <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 bg-linear-to-t from-ivory via-ivory/90 to-transparent p-6 pt-16 sm:flex-row sm:items-end sm:justify-between sm:p-8 sm:pt-20">
                     <p className="max-w-xs text-xs leading-relaxed text-muted">
-                      Map preview. Loading the interactive map connects to Google Maps. The restaurant location is a
-                      fictional placeholder.
+                      {c.mapPreview}
                     </p>
                     <Button variant="outline-dark" onClick={() => setMapLoaded(true)} className="shrink-0">
                       <MapPin aria-hidden className="size-3.5" strokeWidth={1.5} />
-                      Load Interactive Map
+                      {c.loadMap}
                     </Button>
                   </div>
                 </>

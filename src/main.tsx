@@ -1,5 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
+// Self-hosted fonts (no request to Google: faster first paint and GDPR-friendly).
+// Latin subset covers Albanian (ë, ç) and Italian accents.
+import '@fontsource/cormorant-garamond/latin-400.css'
+import '@fontsource/cormorant-garamond/latin-400-italic.css'
+import '@fontsource/cormorant-garamond/latin-500.css'
+import '@fontsource/cormorant-garamond/latin-500-italic.css'
+import '@fontsource/cormorant-garamond/latin-600.css'
+import '@fontsource-variable/manrope/wght.css'
 import './index.css'
 import App from './App'
 

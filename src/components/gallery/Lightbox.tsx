@@ -6,6 +6,7 @@ import type { GalleryImage } from '../../data/content'
 import { photoUrl } from '../../lib/images'
 import { useDialog } from '../../hooks/useDialog'
 import { useMounted } from '../../hooks/useMounted'
+import { useI18n } from '../../i18n/useI18n'
 
 interface LightboxProps {
   images: GalleryImage[]
@@ -22,6 +23,8 @@ export function Lightbox({ images, index, onClose, onNavigate }: LightboxProps) 
   const [direction, setDirection] = useState(0)
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
   useDialog(panelRef, open, onClose)
+  const { t, pick } = useI18n()
+  const g = t.gallery
 
   const count = images.length
   const current = index !== null ? images[index] : null
@@ -65,7 +68,7 @@ export function Lightbox({ images, index, onClose, onNavigate }: LightboxProps) 
           ref={panelRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Image gallery"
+          aria-label={g.dialog}
           className="fixed inset-0 z-[80] flex flex-col bg-[#0e0e0e]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -82,7 +85,7 @@ export function Lightbox({ images, index, onClose, onNavigate }: LightboxProps) 
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close gallery"
+              aria-label={g.close}
               data-autofocus
               className="flex size-12 items-center justify-center text-ivory/80 transition-colors hover:text-gold"
             >
@@ -99,7 +102,7 @@ export function Lightbox({ images, index, onClose, onNavigate }: LightboxProps) 
               <motion.img
                 key={src}
                 src={src}
-                alt={current.alt}
+                alt={pick(current.alt)}
                 custom={direction}
                 onLoad={() => setLoadedSrc(src)}
                 variants={{
@@ -126,14 +129,14 @@ export function Lightbox({ images, index, onClose, onNavigate }: LightboxProps) 
             {loading && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center" role="status">
                 <LoaderCircle className="size-8 animate-spin text-gold" strokeWidth={1.25} />
-                <span className="sr-only">Loading image</span>
+                <span className="sr-only">{g.loading}</span>
               </div>
             )}
 
             <button
               type="button"
               onClick={() => go(-1)}
-              aria-label="Previous image"
+              aria-label={g.prev}
               className="absolute left-2 top-1/2 hidden size-14 -translate-y-1/2 items-center justify-center border border-ivory/20 text-ivory/80 transition-colors hover:border-gold hover:text-gold sm:left-6 sm:flex"
             >
               <ChevronLeft className="size-6" strokeWidth={1} />
@@ -141,7 +144,7 @@ export function Lightbox({ images, index, onClose, onNavigate }: LightboxProps) 
             <button
               type="button"
               onClick={() => go(1)}
-              aria-label="Next image"
+              aria-label={g.next}
               className="absolute right-2 top-1/2 hidden size-14 -translate-y-1/2 items-center justify-center border border-ivory/20 text-ivory/80 transition-colors hover:border-gold hover:text-gold sm:right-6 sm:flex"
             >
               <ChevronRight className="size-6" strokeWidth={1} />
@@ -153,16 +156,16 @@ export function Lightbox({ images, index, onClose, onNavigate }: LightboxProps) 
             <button
               type="button"
               onClick={() => go(-1)}
-              aria-label="Previous image"
+              aria-label={g.prev}
               className="flex size-12 items-center justify-center border border-ivory/20 text-ivory/80 sm:hidden"
             >
               <ChevronLeft className="size-5" strokeWidth={1} />
             </button>
-            <p className="text-center font-serif text-xl italic text-ivory/90">{current.caption}</p>
+            <p className="text-center font-serif text-xl italic text-ivory/90">{pick(current.caption)}</p>
             <button
               type="button"
               onClick={() => go(1)}
-              aria-label="Next image"
+              aria-label={g.next}
               className="flex size-12 items-center justify-center border border-ivory/20 text-ivory/80 sm:hidden"
             >
               <ChevronRight className="size-5" strokeWidth={1} />

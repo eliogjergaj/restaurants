@@ -1,24 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="sq">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>La Tavola — Modern Italian Restaurant &amp; Fine Dining</title>
+    <title>La Tavola: Restorant Italian Modern &amp; Fine Dining në Romë</title>
     <meta
       name="description"
-      content="La Tavola is a modern Italian restaurant pairing traditional recipes with contemporary fine dining. Handmade pasta, wood-fired pizza and seasonal Italian cuisine. Reserve your table today."
+      content="La Tavola është një restorant italian modern në zemër të Romës. Pasta e bërë me dorë, pica në furrë me dru dhe kuzhinë sezonale italiane. Rezervoni tavolinën tuaj sot."
     />
     <meta name="theme-color" content="#171717" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://latavola.example/" />
 
+    <!-- Language versions (rewritten per page by scripts/prerender.mjs) -->
+    <link rel="alternate" hreflang="sq" href="https://latavola.example/" />
+    <link rel="alternate" hreflang="en" href="https://latavola.example/en" />
+    <link rel="alternate" hreflang="x-default" href="https://latavola.example/" />
+
     <!-- Open Graph / social -->
     <meta property="og:type" content="restaurant" />
     <meta property="og:site_name" content="La Tavola" />
-    <meta property="og:title" content="La Tavola — A Taste of Italy, At Every Table" />
+    <meta property="og:locale" content="sq_AL" />
+    <meta property="og:locale:alternate" content="en_GB" />
+    <meta property="og:title" content="La Tavola: Restorant Italian Modern &amp; Fine Dining në Romë" />
     <meta
       property="og:description"
-      content="Authentic Italian cuisine, crafted with passion and served with elegance. Handmade pasta, wood-fired pizza and a curated Italian wine list."
+      content="La Tavola është një restorant italian modern në zemër të Romës. Pasta e bërë me dorë, pica në furrë me dru dhe kuzhinë sezonale italiane."
     />
     <meta property="og:url" content="https://latavola.example/" />
     <meta
@@ -27,47 +34,33 @@
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Plated dish on a candlelit dining table at La Tavola" />
+    <meta property="og:image:alt" content="La Tavola" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <!-- Fonts & image CDN -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Image CDN (fonts are self-hosted and bundled with the site) -->
     <link rel="preconnect" href="https://images.unsplash.com" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600&display=swap"
-    />
-    <link
-      rel="preload"
-      as="image"
-      fetchpriority="high"
-      href="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1920&q=75&auto=format&fit=crop"
-      imagesrcset="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=768&q=75&auto=format&fit=crop 768w, https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1280&q=75&auto=format&fit=crop 1280w, https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1920&q=75&auto=format&fit=crop 1920w"
-      imagesizes="100vw"
-    />
 
     <!--
-      Structured data. NOTE: La Tavola is a FICTIONAL restaurant created for a demo.
-      Address, telephone and email below are placeholders and must be replaced before launch.
+      Structured data. The street address is an example and must be replaced before launch.
+      No phone number or email is published: guests contact the restaurant via WhatsApp
+      and the reservation form.
     -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Restaurant",
         "name": "La Tavola",
-        "description": "Fictional demo restaurant: modern Italian cuisine combining traditional recipes with contemporary fine dining. All contact details are placeholders.",
+        "description": "Restorant italian modern në zemër të Romës: receta tradicionale, përbërës sezonalë dhe prezantim bashkëkohor.",
         "url": "https://latavola.example/",
         "image": "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200&q=80&auto=format&fit=crop",
         "servesCuisine": ["Italian", "Mediterranean"],
         "priceRange": "€€€",
-        "telephone": "+39 06 0000 0000",
-        "email": "reservations@latavola.example",
         "acceptsReservations": "True",
+        "availableLanguage": ["sq", "en"],
         "address": {
           "@type": "PostalAddress",
-          "streetAddress": "Via della Tavola 18 (fictional placeholder address)",
-          "addressLocality": "Rome",
+          "streetAddress": "Via della Tavola 18",
+          "addressLocality": "Roma",
           "postalCode": "00186",
           "addressCountry": "IT"
         },
@@ -99,7 +92,7 @@
     <div id="root"></div>
     <noscript>
       <p style="padding: 2rem; font-family: serif">
-        La Tavola — Modern Italian restaurant. Please enable JavaScript to view the full website.
+        La Tavola: restorant italian modern. Ju lutemi aktivizoni JavaScript për ta parë faqen e plotë.
       </p>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>

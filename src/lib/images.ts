@@ -40,7 +40,7 @@ export const PHOTOS = {
 
 export type PhotoKey = keyof typeof PHOTOS
 
-const DEFAULT_WIDTHS = [480, 768, 1080, 1440, 1920]
+const DEFAULT_WIDTHS = [480, 640, 768, 1080, 1440, 1920]
 
 export function photoUrl(key: PhotoKey, width: number, quality = 75, height?: number): string {
   const h = height ? `&h=${height}` : ''

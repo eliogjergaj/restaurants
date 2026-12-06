@@ -5,6 +5,7 @@ import { X } from 'lucide-react'
 import { MENU } from '../../data/menu'
 import { useDialog } from '../../hooks/useDialog'
 import { useMounted } from '../../hooks/useMounted'
+import { useI18n } from '../../i18n/useI18n'
 import { DietaryLegend, DishRow } from './DishRow'
 import { Button } from '../ui/Button'
 
@@ -18,6 +19,8 @@ interface FullMenuDialogProps {
 export function FullMenuDialog({ open, onClose, onReserve }: FullMenuDialogProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   useDialog(panelRef, open, onClose)
+  const { t, pick } = useI18n()
+  const f = t.fullMenu
 
   const mounted = useMounted()
   if (!mounted) return null
@@ -45,12 +48,12 @@ export function FullMenuDialog({ open, onClose, onReserve }: FullMenuDialogProps
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="flex items-center justify-between border-b border-charcoal/10 px-6 py-4 sm:px-10">
-              <p className="eyebrow">La Tavola · À la carte</p>
+              <p className="eyebrow">{f.label}</p>
               <button
                 type="button"
                 onClick={onClose}
                 data-autofocus
-                aria-label="Close full menu"
+                aria-label={f.close}
                 className="-mr-3 flex size-11 items-center justify-center text-charcoal transition-colors hover:text-gold"
               >
                 <X className="size-5" strokeWidth={1.25} />
@@ -60,11 +63,10 @@ export function FullMenuDialog({ open, onClose, onReserve }: FullMenuDialogProps
             <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-12 sm:px-14 sm:py-16">
               <header className="text-center">
                 <h2 id="full-menu-title" className="display text-5xl text-charcoal sm:text-6xl">
-                  Il Menù
+                  {f.title}
                 </h2>
                 <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted">
-                  Our menu follows the seasons and may change daily. Please tell your server about any allergies or
-                  dietary requirements.
+                  {f.intro}
                 </p>
                 <div className="mt-8 flex justify-center">
                   <DietaryLegend tone="light" />
@@ -76,10 +78,10 @@ export function FullMenuDialog({ open, onClose, onReserve }: FullMenuDialogProps
                   <section key={cat.id} aria-labelledby={`full-${cat.id}`}>
                     <div className="flex items-center gap-5">
                       <h3 id={`full-${cat.id}`} className="font-serif text-3xl text-charcoal">
-                        {cat.label}
+                        {pick(cat.label)}
                       </h3>
                       <span aria-hidden className="h-px flex-1 bg-gold/40" />
-                      <span className="font-serif text-lg italic text-gold">{cat.italian}</span>
+                      <span className="font-serif text-lg italic text-gold-deep">{cat.italian}</span>
                     </div>
                     <div className="mt-8 grid gap-x-14 gap-y-9 md:grid-cols-2">
                       {cat.dishes.map((dish) => (
@@ -92,10 +94,10 @@ export function FullMenuDialog({ open, onClose, onReserve }: FullMenuDialogProps
 
               <footer className="mt-16 border-t border-charcoal/10 pt-10 text-center">
                 <p className="text-xs leading-relaxed text-muted">
-                  Prices in EUR, service and VAT included. Coperto €3 per person. Sample menu for demonstration.
+                  {f.footnote}
                 </p>
                 <Button variant="dark" arrow className="mt-8" onClick={onReserve}>
-                  Reserve a Table
+                  {f.reserve}
                 </Button>
               </footer>
             </div>

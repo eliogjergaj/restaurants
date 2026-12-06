@@ -8,6 +8,9 @@ import { Testimonials } from '../components/Testimonials'
 import { Contact } from '../components/Contact'
 import { PageHero } from '../components/PageHero'
 import { ButtonLink } from '../components/ui/Button'
+import { PAGE_META, PATHS } from '../data/routes'
+import { useI18n } from '../i18n/useI18n'
+import { Link } from '../router'
 
 export function HomePage() {
   return (
@@ -21,19 +24,21 @@ export function HomePage() {
 }
 
 export function StoryPage() {
+  const { t, pick } = useI18n()
+  const p = t.pages.story
   return (
     <>
       <PageHero
-        crumb="Our Story"
-        eyebrow="Since 2009"
+        crumb={pick(PAGE_META.story.label)}
+        eyebrow={p.eyebrow}
         title={
           <>
-            A Family Table <em className="text-beige">in the Heart of Rome</em>
+            {p.titleA} <em className="text-beige">{p.titleB}</em>
           </>
         }
-        intro="Three generations of recipes, one simple belief: the table is where Italy truly lives."
+        intro={p.intro}
         photo="openKitchen"
-        alt="Chef working in La Tavola's open kitchen under warm pendant lights"
+        alt={p.alt}
       />
       <About variant="full" />
       <Testimonials />
@@ -42,19 +47,21 @@ export function StoryPage() {
 }
 
 export function MenuPage() {
+  const { t, pick } = useI18n()
+  const p = t.pages.menu
   return (
     <>
       <PageHero
-        crumb="Menu"
-        eyebrow="Il Menù"
+        crumb={pick(PAGE_META.menu.label)}
+        eyebrow={p.eyebrow}
         title={
           <>
-            Our Menu, <em className="text-beige">Made by Hand</em>
+            {p.titleA} <em className="text-beige">{p.titleB}</em>
           </>
         }
-        intro="Antipasti, fresh pasta rolled every morning, wood-fired pizza and Italian desserts, guided by the seasons."
+        intro={p.intro}
         photo="tagliatelle"
-        alt="Fresh tagliatelle tossed with sauce in a pan"
+        alt={p.alt}
       />
       <Menu />
       <SignatureDishes />
@@ -63,19 +70,21 @@ export function MenuPage() {
 }
 
 export function GalleryPage() {
+  const { t, pick } = useI18n()
+  const p = t.pages.gallery
   return (
     <>
       <PageHero
-        crumb="Gallery"
-        eyebrow="La Tavola in Pictures"
+        crumb={pick(PAGE_META.gallery.label)}
+        eyebrow={p.eyebrow}
         title={
           <>
-            Gallery <em className="text-beige">&amp; Atmosphere</em>
+            {p.titleA} <em className="text-beige">{p.titleB}</em>
           </>
         }
-        intro="Step inside our dining room, our kitchen and our summer terrace."
+        intro={p.intro}
         photo="interiorHall"
-        alt="Spacious restaurant dining hall with industrial lighting and large windows"
+        alt={p.alt}
       />
       <Gallery />
     </>
@@ -83,19 +92,21 @@ export function GalleryPage() {
 }
 
 export function ReservationsPage() {
+  const { t, pick } = useI18n()
+  const p = t.pages.reservations
   return (
     <>
       <PageHero
-        crumb="Reservations"
-        eyebrow="Book a Table"
+        crumb={pick(PAGE_META.reservations.label)}
+        eyebrow={p.eyebrow}
         title={
           <>
-            Reservations <em className="text-beige">&amp; Private Dining</em>
+            {p.titleA} <em className="text-beige">{p.titleB}</em>
           </>
         }
-        intro="Lunch and dinner, Tuesday to Sunday. Book online for up to 10 guests."
+        intro={p.intro}
         photo="interiorModern"
-        alt="Elegant modern dining room with set tables and warm wood details"
+        alt={p.alt}
       />
       <Reservations />
     </>
@@ -103,25 +114,28 @@ export function ReservationsPage() {
 }
 
 export function ContactPage() {
+  const { t, pick } = useI18n()
+  const p = t.pages.contact
   return (
     <>
       <PageHero
-        crumb="Contact"
-        eyebrow="Find Us"
+        crumb={pick(PAGE_META.contact.label)}
+        eyebrow={p.eyebrow}
         title={
           <>
-            Contact <em className="text-beige">&amp; Directions</em>
+            {p.titleA} <em className="text-beige">{p.titleB}</em>
           </>
         }
-        intro="A few steps from Piazza Navona, in Rome’s historic centre."
+        intro={p.intro}
         photo="terrace"
-        alt="Restaurant terrace with set tables overlooking the water at golden hour"
+        alt={p.alt}
       />
       <Contact />
     </>
   )
 }
 
+/** Bilingual on purpose: a missing URL has no reliable language, so both are shown. */
 export function NotFoundPage() {
   return (
     <section
@@ -129,21 +143,30 @@ export function NotFoundPage() {
       className="grain relative flex min-h-[80svh] items-center bg-charcoal pt-28 text-center"
     >
       <div className="container-x">
-        <p className="eyebrow">Error 404</p>
+        <p className="eyebrow">Gabim 404 · Error 404</p>
         <h1 id="page-title" className="display mt-6 text-5xl text-ivory sm:text-7xl">
-          This Table <em className="text-beige">Doesn’t Exist</em>
+          Kjo Tavolinë <em className="text-beige">Nuk Ekziston</em>
         </h1>
-        <p className="mx-auto mt-6 max-w-md leading-relaxed text-ivory/65">
-          The page you are looking for may have moved. Let us show you back to the dining room.
+        <p className="mt-3 font-serif text-xl italic text-ivory/50 sm:text-2xl" lang="en">
+          This table doesn’t exist
+        </p>
+        <p className="mx-auto mt-8 max-w-md leading-relaxed text-ivory/65">
+          Faqja që kërkoni mund të jetë zhvendosur. Ju ftojmë të ktheheni në sallë.
         </p>
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-          <ButtonLink to="/" variant="gold" arrow>
-            Back to Home
+          <ButtonLink to={PATHS.sq.home} variant="gold" arrow>
+            Kthehu në Kryefaqe
           </ButtonLink>
-          <ButtonLink to="/menu" variant="outline-light">
-            View the Menu
+          <ButtonLink to={PATHS.sq.menu} variant="outline-light">
+            Shiko Menunë
           </ButtonLink>
         </div>
+        <p className="mt-10 text-sm text-ivory/50" lang="en">
+          The page you are looking for may have moved.{' '}
+          <Link to={PATHS.en.home} hrefLang="en" className="link-line text-gold">
+            Continue in English
+          </Link>
+        </p>
       </div>
     </section>
   )

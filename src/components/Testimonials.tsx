@@ -3,12 +3,13 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { TESTIMONIALS } from '../data/content'
 import { Reveal } from './ui/Reveal'
+import { useI18n } from '../i18n/useI18n'
 
 const AUTOPLAY_MS = 8000
 
-function Stars({ rating }: { rating: number }) {
+function Stars({ rating, label }: { rating: number; label: string }) {
   return (
-    <div className="flex gap-1" role="img" aria-label={`Rated ${rating} out of 5`}>
+    <div className="flex gap-1" role="img" aria-label={label}>
       {Array.from({ length: 5 }, (_, i) => (
         <Star
           key={i}
@@ -26,6 +27,8 @@ export function Testimonials() {
   const [direction, setDirection] = useState(1)
   const [paused, setPaused] = useState(false)
   const reduce = useReducedMotion()
+  const { t: dict, pick } = useI18n()
+  const tr = dict.testimonials
   const count = TESTIMONIALS.length
   const t = TESTIMONIALS[index]
 
@@ -59,17 +62,17 @@ export function Testimonials() {
           <Reveal className="lg:col-span-4">
             <p className="eyebrow flex items-center gap-4 !text-beige">
               <span aria-hidden className="h-px w-8 bg-beige/70" />
-              Guest Reviews
+              {tr.eyebrow}
             </p>
             <h2 id="testimonials-title" className="display mt-6 text-[2.5rem] sm:text-5xl lg:text-[3.6rem]">
-              Kind Words <em className="text-beige">From Our Table</em>
+              {tr.titleA} <em className="text-beige">{tr.titleB}</em>
             </h2>
 
             <div className="mt-10 hidden items-center gap-3 lg:flex">
               <button
                 type="button"
                 onClick={() => go(-1)}
-                aria-label="Previous review"
+                aria-label={tr.prev}
                 className="flex size-12 cursor-pointer items-center justify-center border border-ivory/30 transition-colors hover:border-ivory hover:bg-ivory hover:text-olive"
               >
                 <ChevronLeft className="size-5" strokeWidth={1} />
@@ -77,7 +80,7 @@ export function Testimonials() {
               <button
                 type="button"
                 onClick={() => go(1)}
-                aria-label="Next review"
+                aria-label={tr.next}
                 className="flex size-12 cursor-pointer items-center justify-center border border-ivory/30 transition-colors hover:border-ivory hover:bg-ivory hover:text-olive"
               >
                 <ChevronRight className="size-5" strokeWidth={1} />
@@ -88,12 +91,12 @@ export function Testimonials() {
           <Reveal delay={0.1} className="lg:col-span-7 lg:col-start-6">
             <div className="relative min-h-[23rem] sm:min-h-[19rem] lg:min-h-[21rem]" aria-live={paused ? 'polite' : 'off'}>
               <AnimatePresence mode="wait" initial={false} custom={direction}>
-                <motion.figure
+                <motion.div
                   key={index}
                   custom={direction}
                   role="group"
                   aria-roledescription="slide"
-                  aria-label={`${index + 1} of ${count}`}
+                  aria-label={tr.slide(index + 1, count)}
                   variants={{
                     enter: (d: number) => ({ opacity: 0, x: reduce ? 0 : d * 30 }),
                     center: { opacity: 1, x: 0 },
@@ -104,9 +107,10 @@ export function Testimonials() {
                   exit="exit"
                   transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <Stars rating={t.rating} />
+                  <figure>
+                  <Stars rating={t.rating} label={tr.rated(t.rating)} />
                   <blockquote className="mt-7 font-serif text-[1.55rem] leading-[1.35] sm:text-[2rem] lg:text-[2.2rem]">
-                    <p>“{t.quote}”</p>
+                    <p>“{pick(t.quote)}”</p>
                   </blockquote>
                   <figcaption className="mt-9 flex items-center gap-4">
                     <span aria-hidden className="flex size-12 items-center justify-center border border-beige/40 font-serif text-lg text-beige">
@@ -119,16 +123,17 @@ export function Testimonials() {
                     </span>
                     <span>
                       <span className="block text-sm font-medium tracking-wide">{t.name}</span>
-                      <span className="block text-xs text-ivory/60">{t.detail}</span>
+                      <span className="block text-xs text-ivory/60">{pick(t.detail)}</span>
                     </span>
                   </figcaption>
-                </motion.figure>
+                  </figure>
+                </motion.div>
               </AnimatePresence>
             </div>
 
             {/* Progress + mobile controls */}
             <div className="mt-10 flex items-center justify-between gap-6">
-              <div className="flex flex-1 gap-2" role="group" aria-label="Choose a review">
+              <div className="flex flex-1 gap-2" role="group" aria-label={tr.choose}>
                 {TESTIMONIALS.map((item, i) => (
                   <button
                     key={item.name}
@@ -137,7 +142,7 @@ export function Testimonials() {
                       setDirection(i > index ? 1 : -1)
                       setIndex(i)
                     }}
-                    aria-label={`Show review ${i + 1} from ${item.name}`}
+                    aria-label={tr.show(i + 1, item.name)}
                     aria-current={i === index ? 'true' : undefined}
                     className="group relative h-11 flex-1 cursor-pointer"
                   >
@@ -166,7 +171,7 @@ export function Testimonials() {
                 <button
                   type="button"
                   onClick={() => go(-1)}
-                  aria-label="Previous review"
+                  aria-label={tr.prev}
                   className="flex size-11 items-center justify-center border border-ivory/30"
                 >
                   <ChevronLeft className="size-5" strokeWidth={1} />
@@ -174,14 +179,14 @@ export function Testimonials() {
                 <button
                   type="button"
                   onClick={() => go(1)}
-                  aria-label="Next review"
+                  aria-label={tr.next}
                   className="flex size-11 items-center justify-center border border-ivory/30"
                 >
                   <ChevronRight className="size-5" strokeWidth={1} />
                 </button>
               </div>
             </div>
-            <p className="mt-6 text-[0.68rem] uppercase tracking-[0.2em] text-ivory/40">Sample reviews for demonstration</p>
+            <p className="mt-6 text-[0.68rem] uppercase tracking-[0.2em] text-ivory/40">{tr.sample}</p>
           </Reveal>
         </div>
       </div>

@@ -10,12 +10,14 @@
   --color-beige: #d8c8ae;
   --color-gold: #b89a65;
   --color-gold-light: #cdb486;
+  /* Gold for small text on light backgrounds (5.7:1 on ivory, WCAG AA). */
+  --color-gold-deep: #735b33;
   --color-ink: #2b2925;
-  --color-muted: #6f6a60;
+  --color-muted: #625d54;
   --color-error: #b4533f;
 
   --font-serif: 'Cormorant Garamond', 'Cormorant', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --ease-elegant: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-swift: cubic-bezier(0.65, 0, 0.35, 1);
@@ -79,6 +81,22 @@
   /* Small uppercase label above headings */
   .eyebrow {
     @apply font-sans text-[0.68rem] font-medium uppercase tracking-[var(--tracking-label)] text-gold;
+  }
+
+  /* On light sections the eyebrow uses the deeper gold so it stays readable (WCAG AA). */
+  .bg-ivory .eyebrow,
+  .bg-ivory-deep .eyebrow {
+    color: var(--color-gold-deep);
+  }
+
+  /* Enlarges the touch area of compact text links/buttons without changing their look. */
+  .tap-area {
+    position: relative;
+  }
+  .tap-area::before {
+    content: '';
+    position: absolute;
+    inset: -12px -6px;
   }
 
   .display {

@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { MENU } from '../data/menu'
 import type { PhotoKey } from '../lib/images'
 import { useRouter } from '../router'
+import { useI18n } from '../i18n/useI18n'
+import type { L } from '../i18n/lang'
 import { SectionHeading } from './ui/SectionHeading'
 import { Reveal } from './ui/Reveal'
 import { Photo } from './ui/Photo'
@@ -10,19 +12,53 @@ import { Button } from './ui/Button'
 import { DietaryLegend, DishRow } from './menu/DishRow'
 import { FullMenuDialog } from './menu/FullMenuDialog'
 
-const CATEGORY_PHOTOS: Record<string, { photo: PhotoKey; alt: string }> = {
-  antipasti: { photo: 'bruschetta', alt: 'Bruschetta topped with tomatoes, olives and herbs on a wooden board' },
-  pasta: { photo: 'carbonara', alt: 'Bowl of spaghetti with olive oil and herbs beside fresh ingredients' },
-  secondi: { photo: 'steak', alt: 'Sliced, perfectly pink grilled steak on a wooden board' },
-  pizza: { photo: 'pizzaRustic', alt: 'Wood-fired pizza with blistered crust on a rustic table' },
-  dolci: { photo: 'pannaCotta', alt: 'Panna cotta desserts topped with fresh strawberries' },
-  bevande: { photo: 'spritz', alt: 'Spritz cocktail being poured into a wine glass with orange slices' },
+const CATEGORY_PHOTOS: Record<string, { photo: PhotoKey; alt: L }> = {
+  antipasti: {
+    photo: 'bruschetta',
+    alt: {
+      sq: 'Bruschetta me domate, ullinj dhe erëza mbi një dërrasë druri',
+      en: 'Bruschetta topped with tomatoes, olives and herbs on a wooden board',
+    },
+  },
+  pasta: {
+    photo: 'carbonara',
+    alt: {
+      sq: 'Pjatë me spageti me vaj ulliri dhe erëza pranë përbërësve të freskët',
+      en: 'Bowl of spaghetti with olive oil and herbs beside fresh ingredients',
+    },
+  },
+  secondi: {
+    photo: 'steak',
+    alt: {
+      sq: 'Biftek i pjekur në skarë, i prerë në feta mbi një dërrasë druri',
+      en: 'Sliced, perfectly pink grilled steak on a wooden board',
+    },
+  },
+  pizza: {
+    photo: 'pizzaRustic',
+    alt: {
+      sq: 'Pica e pjekur në furrë me dru mbi një tavolinë rustike',
+      en: 'Wood-fired pizza with blistered crust on a rustic table',
+    },
+  },
+  dolci: {
+    photo: 'pannaCotta',
+    alt: { sq: 'Panna cotta me luleshtrydhe të freskëta', en: 'Panna cotta desserts topped with fresh strawberries' },
+  },
+  bevande: {
+    photo: 'spritz',
+    alt: {
+      sq: 'Koktej spritz duke u derdhur në gotë vere me feta portokalli',
+      en: 'Spritz cocktail being poured into a wine glass with orange slices',
+    },
+  },
 }
 
 export function Menu() {
   const [activeId, setActiveId] = useState(MENU[0].id)
   const [fullOpen, setFullOpen] = useState(false)
   const { navigate } = useRouter()
+  const { t, pick, to } = useI18n()
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const active = MENU.find((c) => c.id === activeId) ?? MENU[0]
 
@@ -48,14 +84,14 @@ export function Menu() {
         <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading
             id="menu-title"
-            eyebrow="Signature Menu"
+            eyebrow={t.menu.eyebrow}
             tone="light"
             title={
               <>
-                The Menu, <em className="text-beige">Season by Season</em>
+                {t.menu.titleA} <em className="text-beige">{t.menu.titleB}</em>
               </>
             }
-            intro="A concise menu of Italian classics and seasonal creations, all prepared in-house from the finest regional produce."
+            intro={t.menu.intro}
           />
           <Reveal delay={0.2}>
             <DietaryLegend />
@@ -66,7 +102,7 @@ export function Menu() {
         <Reveal delay={0.1} className="mt-16 lg:mt-20">
           <div
             role="tablist"
-            aria-label="Menu categories"
+            aria-label={t.menu.tabsLabel}
             className="no-scrollbar -mx-6 flex snap-x scroll-px-6 overflow-x-auto border-b border-ivory/10 px-6 sm:mx-0 sm:scroll-px-0 sm:px-0"
           >
             {MENU.map((cat, i) => {
@@ -91,7 +127,7 @@ export function Menu() {
                 >
                   <span className="block text-[0.6rem] tracking-[0.25em] text-gold/80">0{i + 1}</span>
                   <span className="relative mt-1 block w-fit whitespace-nowrap font-serif text-[1.45rem] sm:text-[1.7rem]">
-                    {cat.label}
+                    {pick(cat.label)}
                     {selected && (
                       <motion.span
                         layoutId="menu-tab-underline"
@@ -122,7 +158,7 @@ export function Menu() {
                 >
                   <Photo
                     photo={CATEGORY_PHOTOS[active.id].photo}
-                    alt={CATEGORY_PHOTOS[active.id].alt}
+                    alt={pick(CATEGORY_PHOTOS[active.id].alt)}
                     sizes="30vw"
                     width={800}
                     className="h-full w-full object-cover"
@@ -157,15 +193,15 @@ export function Menu() {
                     <div className="relative mb-10 aspect-[16/10] overflow-hidden sm:aspect-[2/1] lg:hidden">
                       <Photo
                         photo={CATEGORY_PHOTOS[cat.id].photo}
-                        alt={CATEGORY_PHOTOS[cat.id].alt}
+                        alt={pick(CATEGORY_PHOTOS[cat.id].alt)}
                         sizes="100vw"
                         className="h-full w-full object-cover"
                       />
                       <div aria-hidden className="absolute inset-0 bg-linear-to-t from-charcoal/70 to-transparent" />
                       <p className="absolute bottom-4 left-5 font-serif text-xl italic text-ivory">{cat.italian}</p>
                     </div>
-                    <h3 className="sr-only">{cat.label}</h3>
-                    <p className="font-serif text-xl italic text-beige/80">{cat.intro}</p>
+                    <h3 className="sr-only">{pick(cat.label)}</h3>
+                    <p className="font-serif text-xl italic text-beige/80">{pick(cat.intro)}</p>
                     <div className="mt-10 grid gap-x-14 gap-y-11 md:grid-cols-2">
                       {cat.dishes.map((dish) => (
                         <DishRow key={dish.name} dish={dish} />
@@ -178,10 +214,10 @@ export function Menu() {
 
             <div className="mt-16 flex flex-col gap-6 border-t border-ivory/10 pt-10 sm:flex-row sm:items-center sm:justify-between">
               <p className="max-w-sm text-xs leading-relaxed text-ivory/45">
-                Prices in EUR, service included. Please inform us of any allergies before ordering.
+                {t.menu.footnote}
               </p>
               <Button variant="outline-light" arrow onClick={() => setFullOpen(true)} aria-haspopup="dialog">
-                View Full Menu
+                {t.menu.viewFull}
               </Button>
             </div>
           </div>
@@ -193,7 +229,7 @@ export function Menu() {
         onClose={() => setFullOpen(false)}
         onReserve={() => {
           setFullOpen(false)
-          window.setTimeout(() => navigate('/reservations'), 80)
+          window.setTimeout(() => navigate(to('reservations')), 80)
         }}
       />
     </section>

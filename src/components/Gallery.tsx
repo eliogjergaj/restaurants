@@ -7,6 +7,7 @@ import { Photo } from './ui/Photo'
 import { Lightbox } from './gallery/Lightbox'
 import { InstagramIcon } from './ui/SocialIcons'
 import { SITE } from '../data/site'
+import { useI18n } from '../i18n/useI18n'
 
 const SPAN: Record<GalleryImage['span'], string> = {
   large: 'col-span-2 row-span-2',
@@ -24,6 +25,8 @@ const SIZES: Record<GalleryImage['span'], string> = {
 
 export function Gallery() {
   const [index, setIndex] = useState<number | null>(null)
+  const { t, pick } = useI18n()
+  const g = t.gallery
 
   return (
     <section id="gallery" aria-labelledby="gallery-title" className="section-y bg-ivory">
@@ -31,24 +34,24 @@ export function Gallery() {
         <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <SectionHeading
             id="gallery-title"
-            eyebrow="Gallery"
+            eyebrow={g.eyebrow}
             title={
               <>
-                Moments at <em className="text-olive">La Tavola</em>
+                {g.titleA} <em className="text-olive">{g.titleB}</em>
               </>
             }
-            intro="The glow of the dining room, the focus of the kitchen, and the conversations that linger long after dessert."
+            intro={g.intro}
           />
           <Reveal delay={0.15}>
             <a
               href={SITE.social.instagram}
               target="_blank"
               rel="noopener noreferrer"
-              className="link-line inline-flex items-center gap-3 pb-1 text-[0.7rem] uppercase tracking-[0.24em] text-charcoal"
+              className="link-line tap-area inline-flex items-center gap-3 pb-1 text-[0.7rem] uppercase tracking-[0.24em] text-charcoal"
             >
               <InstagramIcon className="size-4 text-gold" />
-              Follow @latavola.roma
-              <span className="sr-only">(opens in a new tab)</span>
+              {g.follow}
+              <span className="sr-only">{g.newTab}</span>
             </a>
           </Reveal>
         </div>
@@ -60,12 +63,12 @@ export function Gallery() {
                 type="button"
                 onClick={() => setIndex(i)}
                 aria-haspopup="dialog"
-                aria-label={`View larger: ${img.caption}`}
+                aria-label={g.viewLarger(pick(img.caption))}
                 className="group relative block h-full w-full cursor-zoom-in overflow-hidden bg-beige/40"
               >
                 <Photo
                   photo={img.photo}
-                  alt={img.alt}
+                  alt={pick(img.alt)}
                   sizes={SIZES[img.span]}
                   className="h-full w-full object-cover transition-transform duration-[1.6s] ease-[var(--ease-elegant)] group-hover:scale-[1.07]"
                 />
@@ -77,7 +80,7 @@ export function Gallery() {
                   aria-hidden
                   className="absolute inset-x-4 bottom-4 flex translate-y-2 items-end justify-between text-left opacity-0 transition-all duration-700 ease-[var(--ease-elegant)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:inset-x-5 sm:bottom-5"
                 >
-                  <span className="font-serif text-lg italic text-ivory sm:text-xl">{img.caption}</span>
+                  <span className="font-serif text-lg italic text-ivory sm:text-xl">{pick(img.caption)}</span>
                   <Expand className="size-4 shrink-0 text-gold" strokeWidth={1.25} />
                 </span>
               </button>

@@ -1,25 +1,42 @@
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { CalendarDays, CircleAlert, CircleCheck, Clock, Info, LoaderCircle, Minus, Plus, Users } from 'lucide-react'
-import { MAX_ONLINE_PARTY, OPENING_HOURS, SITE } from '../data/site'
+import {
+  CalendarDays,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Info,
+  LoaderCircle,
+  Mail,
+  Minus,
+  Plus,
+  Users,
+} from 'lucide-react'
+import { MAX_ONLINE_PARTY, OPENING_HOURS } from '../data/site'
+import { emailDeliveryConfigured, openWhatsApp, SendError, type SendErrorCode } from '../lib/contact'
 import {
   bookingWindow,
-  parseLocalDate,
-  ReservationError,
+  createReference,
+  FIELDS_BY_METHOD,
+  formatLongDate,
+  sendReservationViaEmail,
+  sendReservationViaWhatsApp,
   slotsFor,
-  submitReservation,
   toInputDate,
   validateField,
   validateReservation,
-  type ReservationConfirmation,
   type ReservationErrors,
+  type ReservationField,
+  type ReservationMethod,
   type ReservationRequest,
 } from '../lib/reservations'
+import { useI18n } from '../i18n/useI18n'
+import { useMounted } from '../hooks/useMounted'
 import { Photo } from './ui/Photo'
 import { Reveal } from './ui/Reveal'
 import { Button } from './ui/Button'
+import { WhatsAppIcon } from './ui/SocialIcons'
 import { Field, inputClass } from './reservations/Field'
-import { useMounted } from '../hooks/useMounted'
 
 const EMPTY: ReservationRequest = {
   name: '',
@@ -31,24 +48,25 @@ const EMPTY: ReservationRequest = {
   requests: '',
 }
 
-const FIELD_ORDER: (keyof ReservationRequest)[] = ['name', 'email', 'phone', 'date', 'time', 'guests', 'requests']
+type Status = 'idle' | 'submitting' | 'error' | 'sent'
 
-type Status = 'idle' | 'submitting' | 'success' | 'error'
-
-function formatLongDate(value: string) {
-  const d = parseLocalDate(value)
-  return d
-    ? d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-    : value
+interface Confirmation {
+  method: ReservationMethod
+  reference: string
+  request: ReservationRequest
 }
 
 export function Reservations() {
+  const { t, lang, pick } = useI18n()
+  const r = t.reservations
+
+  const [method, setMethod] = useState<ReservationMethod>('whatsapp')
   const [data, setData] = useState<ReservationRequest>(EMPTY)
   const [errors, setErrors] = useState<ReservationErrors>({})
-  const [touched, setTouched] = useState<Partial<Record<keyof ReservationRequest, boolean>>>({})
+  const [touched, setTouched] = useState<Partial<Record<ReservationField, boolean>>>({})
   const [status, setStatus] = useState<Status>('idle')
-  const [serverError, setServerError] = useState('')
-  const [confirmation, setConfirmation] = useState<ReservationConfirmation | null>(null)
+  const [sendError, setSendError] = useState<SendErrorCode | null>(null)
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const resultRef = useRef<HTMLDivElement>(null)
 
@@ -57,8 +75,9 @@ export function Reservations() {
   const { min, max } = useMemo(() => bookingWindow(), [])
   const slots = slotsFor(data.date)
   const noSlots = data.date !== '' && slots.lunch.length + slots.dinner.length === 0
+  const fields = FIELDS_BY_METHOD[method]
 
-  const update = <K extends keyof ReservationRequest>(field: K, value: ReservationRequest[K]) => {
+  const update = <K extends ReservationField>(field: K, value: ReservationRequest[K]) => {
     const next = { ...data, [field]: value }
     // Clear a time that is no longer offered for the newly chosen date.
     if (field === 'date' && next.time) {
@@ -68,57 +87,86 @@ export function Reservations() {
     setData(next)
     // Re-validate fields already visited or showing an error, so messages update as the guest types.
     setErrors((prev) => {
-      const out = { ...prev }
-      for (const k of FIELD_ORDER) {
-        if (touched[k] || prev[k]) out[k] = validateField(k, next[k], next)
+      const out: ReservationErrors = { ...prev }
+      for (const k of fields) {
+        if (touched[k] || prev[k]) out[k] = validateField(k, next)
       }
       return out
     })
-    if (status === 'error' && serverError) setStatus('idle')
+    if (sendError) {
+      setSendError(null)
+      setStatus('idle')
+    }
+  }
+
+  const chooseMethod = (m: ReservationMethod) => {
+    setMethod(m)
+    setSendError(null)
+    setStatus('idle')
+    // Drop errors for fields the newly chosen method does not use.
+    setErrors((prev) => {
+      const out: ReservationErrors = {}
+      for (const k of FIELDS_BY_METHOD[m]) if (prev[k]) out[k] = prev[k]
+      return out
+    })
   }
 
   const onChange =
-    (field: Exclude<keyof ReservationRequest, 'guests'>) =>
+    (field: Exclude<ReservationField, 'guests'>) =>
     (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       update(field, e.target.value)
 
-  const onBlur = (field: keyof ReservationRequest) => () => {
-    setTouched((t) => ({ ...t, [field]: true }))
-    setErrors((prev) => ({ ...prev, [field]: validateField(field, data[field], data) }))
+  const onBlur = (field: ReservationField) => () => {
+    setTouched((prev) => ({ ...prev, [field]: true }))
+    setErrors((prev) => ({ ...prev, [field]: validateField(field, data) }))
   }
 
-  const describedBy = (field: keyof ReservationRequest, hasHint = false) =>
+  const describedBy = (field: ReservationField, hasHint = false) =>
     errors[field] ? `${field}-error` : hasHint ? `${field}-hint` : undefined
+  const errorText = (field: ReservationField) => {
+    const key = errors[field]
+    return key ? r.errors[key] : undefined
+  }
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    const found = validateReservation(data)
+    const found = validateReservation(data, method)
     setErrors(found)
-    setTouched(Object.fromEntries(FIELD_ORDER.map((f) => [f, true])))
-    const firstInvalid = FIELD_ORDER.find((f) => found[f])
+    setTouched(Object.fromEntries(fields.map((f) => [f, true])))
+    setSendError(null)
+    const firstInvalid = fields.find((f) => found[f])
     if (firstInvalid) {
       setStatus('error')
-      setServerError('')
-      const el = formRef.current?.querySelector<HTMLElement>(`[name="${firstInvalid}"]`)
-      el?.focus()
+      formRef.current?.querySelector<HTMLElement>(`[name="${firstInvalid}"]`)?.focus()
+      return
+    }
+
+    const reference = createReference()
+    const request = { ...data }
+
+    if (method === 'whatsapp') {
+      // Opened synchronously inside the submit handler so browsers allow it.
+      sendReservationViaWhatsApp(request, lang, reference)
+      setConfirmation({ method, reference, request })
+      setStatus('sent')
+      requestAnimationFrame(() => resultRef.current?.focus())
       return
     }
 
     setStatus('submitting')
-    setServerError('')
     try {
-      const result = await submitReservation(data)
-      setConfirmation(result)
-      setStatus('success')
+      await sendReservationViaEmail(request, lang, reference)
+      setConfirmation({ method, reference, request })
+      setStatus('sent')
       requestAnimationFrame(() => resultRef.current?.focus())
     } catch (err) {
       setStatus('error')
-      setServerError(
-        err instanceof ReservationError
-          ? err.message
-          : 'Something went wrong while sending your request. Please try again or call us.',
-      )
+      setSendError(err instanceof SendError ? err.code : 'failed')
     }
+  }
+
+  const reopenWhatsApp = () => {
+    if (confirmation) sendReservationViaWhatsApp(confirmation.request, lang, confirmation.reference)
   }
 
   const reset = () => {
@@ -127,11 +175,12 @@ export function Reservations() {
     setTouched({})
     setConfirmation(null)
     setStatus('idle')
-    setServerError('')
+    setSendError(null)
   }
 
-  const errorCount = Object.values(errors).filter(Boolean).length
+  const errorCount = fields.filter((f) => errors[f]).length
   const submitting = status === 'submitting'
+  const guestWord = (n: number) => (n === 1 ? r.guestOne : r.guestMany)
 
   return (
     <section
@@ -150,44 +199,40 @@ export function Reservations() {
           <Reveal>
             <p className="eyebrow flex items-center gap-4">
               <span aria-hidden className="h-px w-8 bg-gold/70" />
-              Reservations
+              {r.eyebrow}
             </p>
             <h2 id="reservations-title" className="display mt-6 text-[2.6rem] text-ivory sm:text-6xl lg:text-[4.2rem]">
-              Reserve <em className="text-beige">Your Table</em>
+              {r.titleA} <em className="text-beige">{r.titleB}</em>
             </h2>
-            <p className="mt-6 max-w-md leading-relaxed text-ivory/65">
-              Whether it is an intimate dinner for two or a long Sunday lunch with family, we would be delighted to
-              welcome you. Book online, and we will confirm your table by email.
-            </p>
+            <p className="mt-6 max-w-md leading-relaxed text-ivory/65">{r.intro}</p>
           </Reveal>
 
           <Reveal delay={0.1} className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-1">
             <div>
-              <h3 className="eyebrow">Opening Hours</h3>
+              <h3 className="eyebrow">{r.hoursTitle}</h3>
               <dl className="mt-5 space-y-2.5 text-sm">
                 {OPENING_HOURS.map((h) => (
-                  <div key={h.days} className="flex justify-between gap-4 border-b border-ivory/10 pb-2.5">
-                    <dt className="text-ivory/60">{h.days}</dt>
-                    <dd className={`whitespace-nowrap ${h.closed ? 'text-ivory/40 italic' : 'text-ivory'}`}>{h.hours}</dd>
+                  <div key={h.days.en} className="flex justify-between gap-4 border-b border-ivory/10 pb-2.5">
+                    <dt className="text-ivory/60">{pick(h.days)}</dt>
+                    <dd className={`whitespace-nowrap ${h.closed ? 'text-ivory/40 italic' : 'text-ivory'}`}>
+                      {pick(h.hours)}
+                    </dd>
                   </div>
                 ))}
               </dl>
-              <p className="mt-4 text-xs leading-relaxed text-ivory/45">
-                Lunch seatings 12:00–14:30 · Dinner seatings 18:30–21:30
-              </p>
+              <p className="mt-4 text-xs leading-relaxed text-ivory/45">{r.seatings}</p>
             </div>
             <div>
-              <h3 className="eyebrow">Large Parties &amp; Events</h3>
-              <p className="mt-5 text-sm leading-relaxed text-ivory/65">
-                For groups of more than {MAX_ONLINE_PARTY}, private dining or special occasions, please contact us
-                directly.
-              </p>
-              <a href={SITE.phoneHref} className="link-line mt-4 inline-block font-serif text-2xl text-ivory">
-                {SITE.phone}
-              </a>
-              <a href={`mailto:${SITE.email}`} className="link-line mt-1 block w-fit text-sm text-gold">
-                {SITE.email}
-              </a>
+              <h3 className="eyebrow">{r.groupsTitle}</h3>
+              <p className="mt-5 text-sm leading-relaxed text-ivory/65">{r.groupsText(MAX_ONLINE_PARTY)}</p>
+              <button
+                type="button"
+                onClick={() => openWhatsApp(r.groupsMessage)}
+                className="link-line tap-area mt-5 inline-flex cursor-pointer items-center gap-2.5 pb-1 text-[0.7rem] font-medium uppercase tracking-[0.22em] text-gold"
+              >
+                <WhatsAppIcon className="size-4" />
+                {r.groupsCta}
+              </button>
             </div>
           </Reveal>
         </div>
@@ -198,9 +243,9 @@ export function Reservations() {
             <span aria-hidden className="pointer-events-none absolute inset-3 border border-gold/25" />
 
             <AnimatePresence mode="wait" initial={false}>
-              {status === 'success' && confirmation ? (
+              {status === 'sent' && confirmation ? (
                 <motion.div
-                  key="success"
+                  key="sent"
                   ref={resultRef}
                   tabIndex={-1}
                   role="status"
@@ -210,50 +255,76 @@ export function Reservations() {
                   transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                   className="relative py-6 text-center focus:outline-none"
                 >
-                  <CircleCheck aria-hidden className="mx-auto size-12 text-olive" strokeWidth={1} />
-                  <p className="eyebrow mt-6">Request received</p>
-                  <h3 className="display mt-4 text-4xl text-charcoal sm:text-5xl">
-                    Grazie, {confirmation.request.name.trim().split(' ')[0]}.
-                  </h3>
-                  <p className="mx-auto mt-5 max-w-md leading-relaxed text-muted">
-                    Your table request has been received. In a live setup, a confirmation would now be sent to{' '}
-                    <strong className="font-medium text-charcoal">{confirmation.request.email}</strong>.
-                  </p>
+                  {confirmation.method === 'whatsapp' ? (
+                    <>
+                      <span className="mx-auto flex size-14 items-center justify-center rounded-full border border-olive/40 text-olive">
+                        <WhatsAppIcon className="size-6" />
+                      </span>
+                      <p className="eyebrow mt-6">{r.whatsappSuccess.eyebrow}</p>
+                      <h3 className="display mt-4 text-4xl text-charcoal sm:text-5xl">{r.whatsappSuccess.title}</h3>
+                      <p className="mx-auto mt-5 max-w-md leading-relaxed text-muted">{r.whatsappSuccess.text}</p>
+                    </>
+                  ) : (
+                    <>
+                      <CircleCheck aria-hidden className="mx-auto size-12 text-olive" strokeWidth={1} />
+                      <p className="eyebrow mt-6">{r.emailSuccess.eyebrow}</p>
+                      <h3 className="display mt-4 text-4xl text-charcoal sm:text-5xl">
+                        {r.emailSuccess.title(confirmation.request.name.trim().split(' ')[0])}
+                      </h3>
+                      <p className="mx-auto mt-5 max-w-md leading-relaxed text-muted">
+                        {r.emailSuccess.text}{' '}
+                        <strong className="font-medium break-all text-charcoal">{confirmation.request.email.trim()}</strong>.
+                      </p>
+                    </>
+                  )}
 
                   <dl className="mx-auto mt-10 grid max-w-lg grid-cols-1 border-y border-charcoal/10 text-left sm:grid-cols-3">
                     <div className="flex items-center gap-3 border-b border-charcoal/10 py-4 sm:block sm:border-b-0 sm:border-r sm:px-5 sm:py-5">
                       <dt className="flex items-center gap-2 text-[0.62rem] uppercase tracking-[0.2em] text-muted">
-                        <CalendarDays aria-hidden className="size-3.5 text-gold" strokeWidth={1.5} /> Date
+                        <CalendarDays aria-hidden className="size-3.5 text-gold" strokeWidth={1.5} /> {r.summaryDate}
                       </dt>
                       <dd className="font-serif text-lg text-charcoal sm:mt-1">
-                        {formatLongDate(confirmation.request.date)}
+                        {formatLongDate(confirmation.request.date, lang)}
                       </dd>
                     </div>
                     <div className="flex items-center gap-3 border-b border-charcoal/10 py-4 sm:block sm:border-b-0 sm:border-r sm:px-5 sm:py-5">
                       <dt className="flex items-center gap-2 text-[0.62rem] uppercase tracking-[0.2em] text-muted">
-                        <Clock aria-hidden className="size-3.5 text-gold" strokeWidth={1.5} /> Time
+                        <Clock aria-hidden className="size-3.5 text-gold" strokeWidth={1.5} /> {r.summaryTime}
                       </dt>
                       <dd className="font-serif text-lg text-charcoal sm:mt-1">{confirmation.request.time}</dd>
                     </div>
                     <div className="flex items-center gap-3 py-4 sm:block sm:px-5 sm:py-5">
                       <dt className="flex items-center gap-2 text-[0.62rem] uppercase tracking-[0.2em] text-muted">
-                        <Users aria-hidden className="size-3.5 text-gold" strokeWidth={1.5} /> Guests
+                        <Users aria-hidden className="size-3.5 text-gold" strokeWidth={1.5} /> {r.summaryGuests}
                       </dt>
                       <dd className="font-serif text-lg text-charcoal sm:mt-1">
-                        {confirmation.request.guests} {confirmation.request.guests === 1 ? 'guest' : 'guests'}
+                        {confirmation.request.guests} {guestWord(confirmation.request.guests)}
                       </dd>
                     </div>
                   </dl>
                   <p className="mt-6 text-sm text-muted">
-                    Reference <span className="font-semibold tracking-wider text-charcoal">{confirmation.reference}</span>
+                    {r.reference}{' '}
+                    <span className="font-semibold tracking-wider text-charcoal">{confirmation.reference}</span>
                   </p>
-                  <p className="mx-auto mt-6 flex max-w-md items-start justify-center gap-2 text-left text-xs leading-relaxed text-muted">
-                    <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-gold" strokeWidth={1.5} />
-                    Demo mode: this reservation was simulated and no booking was made. No data was sent anywhere.
-                  </p>
-                  <Button variant="outline-dark" className="mt-8" onClick={reset}>
-                    Make Another Reservation
-                  </Button>
+
+                  {confirmation.method === 'whatsapp' && (
+                    <p className="mx-auto mt-5 flex max-w-md items-start justify-center gap-2 text-left text-xs leading-relaxed text-muted">
+                      <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-gold" strokeWidth={1.5} />
+                      {r.whatsappSuccess.note}
+                    </p>
+                  )}
+
+                  <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                    {confirmation.method === 'whatsapp' && (
+                      <Button variant="dark" onClick={reopenWhatsApp}>
+                        <WhatsAppIcon className="size-4" />
+                        {r.whatsappSuccess.reopen}
+                      </Button>
+                    )}
+                    <Button variant="outline-dark" onClick={reset}>
+                      {r.another}
+                    </Button>
+                  </div>
                 </motion.div>
               ) : (
                 <motion.form
@@ -270,23 +341,61 @@ export function Reservations() {
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <h3 id="form-title" className="font-serif text-3xl text-charcoal sm:text-[2.2rem]">
-                      Book a Table
+                      {r.formTitle}
                     </h3>
                     <p className="text-xs text-muted">
-                      <span className="text-gold">*</span> Required fields
+                      <span className="text-gold-deep">*</span> {r.required}
                     </p>
                   </div>
 
-                  <p className="mt-5 flex items-start gap-2.5 border-l-2 border-gold bg-beige/25 px-4 py-3 text-[0.78rem] leading-relaxed text-ink/80">
-                    <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-gold" strokeWidth={1.75} />
-                    <span>
-                      <strong className="font-semibold">Demo booking form.</strong> Reservations are simulated in the
-                      browser and are not sent to the restaurant until a booking system is connected.
-                    </span>
-                  </p>
+                  {/* Delivery method: the email option appears once email delivery is configured. */}
+                  {emailDeliveryConfigured && (
+                    <fieldset className="mt-8">
+                      <legend className="text-[0.64rem] font-semibold uppercase tracking-[0.2em] text-charcoal/80">
+                        {r.methodLegend}
+                      </legend>
+                      <div className="mt-3 grid grid-cols-2 gap-3">
+                        {(
+                          [
+                            { id: 'whatsapp', label: r.methodWhatsapp, hint: r.methodWhatsappHint, icon: <WhatsAppIcon className="size-5" /> },
+                            { id: 'email', label: r.methodEmail, hint: r.methodEmailHint, icon: <Mail className="size-5" strokeWidth={1.5} /> },
+                          ] as const
+                        ).map((opt) => {
+                          const selected = method === opt.id
+                          return (
+                            <label
+                              key={opt.id}
+                              className={`relative flex cursor-pointer items-center gap-3 border px-3.5 py-3.5 transition-colors duration-300 has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-gold sm:gap-4 sm:px-5 ${
+                                selected
+                                  ? 'border-charcoal bg-charcoal text-ivory'
+                                  : 'border-charcoal/20 text-charcoal hover:border-charcoal/50'
+                              }`}
+                            >
+                              <input
+                                type="radio"
+                                name="method"
+                                value={opt.id}
+                                checked={selected}
+                                onChange={() => chooseMethod(opt.id)}
+                                disabled={submitting}
+                                className="sr-only"
+                              />
+                              <span className={selected ? 'text-gold' : 'text-olive'}>{opt.icon}</span>
+                              <span className="min-w-0">
+                                <span className="block text-sm font-medium">{opt.label}</span>
+                                <span className={`block text-[0.72rem] leading-snug ${selected ? 'text-ivory/60' : 'text-muted'}`}>
+                                  {opt.hint}
+                                </span>
+                              </span>
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </fieldset>
+                  )}
 
                   <AnimatePresence>
-                    {status === 'error' && (serverError || errorCount > 0) && (
+                    {status === 'error' && (sendError || errorCount > 0) && (
                       <motion.div
                         role="alert"
                         initial={{ opacity: 0, height: 0 }}
@@ -294,25 +403,40 @@ export function Reservations() {
                         exit={{ opacity: 0, height: 0 }}
                         className="overflow-hidden"
                       >
-                        <p className="mt-5 flex items-start gap-2.5 border-l-2 border-error bg-error/8 px-4 py-3 text-[0.82rem] leading-relaxed text-error">
-                          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
-                          {serverError ||
-                            `Please review ${errorCount === 1 ? 'the highlighted field' : `the ${errorCount} highlighted fields`} below.`}
-                        </p>
+                        <div className="mt-6 flex flex-col gap-3 border-l-2 border-error bg-error/8 px-4 py-3 text-[0.82rem] leading-relaxed text-error sm:flex-row sm:items-center sm:justify-between">
+                          <p className="flex items-start gap-2.5">
+                            <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
+                            {sendError
+                              ? r.sendErrors[sendError]
+                              : errorCount === 1
+                                ? r.reviewOne
+                                : r.reviewMany(errorCount)}
+                          </p>
+                          {sendError && method === 'email' && (
+                            <button
+                              type="button"
+                              onClick={() => chooseMethod('whatsapp')}
+                              className="inline-flex shrink-0 cursor-pointer items-center gap-2 self-start whitespace-nowrap border border-error/40 px-3 py-2 text-[0.68rem] font-medium uppercase tracking-[0.15em] transition-colors hover:bg-error hover:text-ivory sm:self-auto"
+                            >
+                              <WhatsAppIcon className="size-3.5" />
+                              {r.useWhatsapp}
+                            </button>
+                          )}
+                        </div>
                       </motion.div>
                     )}
                   </AnimatePresence>
 
                   <fieldset disabled={submitting} className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2">
-                    <legend className="sr-only">Your details and booking</legend>
+                    <legend className="sr-only">{r.formTitle}</legend>
 
-                    <Field id="name" label="Full name" error={errors.name} className="sm:col-span-2">
+                    <Field id="name" label={r.name} error={errorText('name')} className="sm:col-span-2">
                       <input
                         id="name"
                         name="name"
                         type="text"
                         autoComplete="name"
-                        placeholder="Giulia Romano"
+                        placeholder={r.namePlaceholder}
                         value={data.name}
                         onChange={onChange('name')}
                         onBlur={onBlur('name')}
@@ -323,47 +447,52 @@ export function Reservations() {
                       />
                     </Field>
 
-                    <Field id="email" label="Email" error={errors.email}>
-                      <input
-                        id="email"
-                        name="email"
-                        type="email"
-                        inputMode="email"
-                        autoComplete="email"
-                        placeholder="giulia@example.com"
-                        value={data.email}
-                        onChange={onChange('email')}
-                        onBlur={onBlur('email')}
-                        aria-invalid={!!errors.email}
-                        aria-describedby={describedBy('email')}
-                        aria-required="true"
-                        className={inputClass(!!errors.email)}
-                      />
-                    </Field>
+                    {method === 'email' && (
+                      <>
+                        <Field id="email" label={r.email} error={errorText('email')}>
+                          <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            inputMode="email"
+                            autoComplete="email"
+                            placeholder={r.emailPlaceholder}
+                            value={data.email}
+                            onChange={onChange('email')}
+                            onBlur={onBlur('email')}
+                            aria-invalid={!!errors.email}
+                            aria-describedby={describedBy('email')}
+                            aria-required="true"
+                            className={inputClass(!!errors.email)}
+                          />
+                        </Field>
 
-                    <Field id="phone" label="Phone number" error={errors.phone}>
-                      <input
-                        id="phone"
-                        name="phone"
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        placeholder="+39 333 123 4567"
-                        value={data.phone}
-                        onChange={onChange('phone')}
-                        onBlur={onBlur('phone')}
-                        aria-invalid={!!errors.phone}
-                        aria-describedby={describedBy('phone')}
-                        aria-required="true"
-                        className={inputClass(!!errors.phone)}
-                      />
-                    </Field>
+                        <Field id="phone" label={r.phone} error={errorText('phone')}>
+                          <input
+                            id="phone"
+                            name="phone"
+                            type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            placeholder={r.phonePlaceholder}
+                            value={data.phone}
+                            onChange={onChange('phone')}
+                            onBlur={onBlur('phone')}
+                            aria-invalid={!!errors.phone}
+                            aria-describedby={describedBy('phone')}
+                            aria-required="true"
+                            className={inputClass(!!errors.phone)}
+                          />
+                        </Field>
+                      </>
+                    )}
 
-                    <Field id="date" label="Date" error={errors.date} hint="Closed on Mondays">
+                    <Field id="date" label={r.date} error={errorText('date')} hint={r.closedMondays}>
                       <input
                         id="date"
                         name="date"
                         type="date"
+                        lang={lang}
                         min={mounted ? toInputDate(min) : undefined}
                         max={mounted ? toInputDate(max) : undefined}
                         value={data.date}
@@ -378,9 +507,9 @@ export function Reservations() {
 
                     <Field
                       id="time"
-                      label="Time"
-                      error={errors.time}
-                      hint={noSlots ? 'No seatings available on this date' : data.date ? undefined : 'Choose a date to see availability'}
+                      label={r.time}
+                      error={errorText('time')}
+                      hint={noSlots ? r.noSlots : data.date ? undefined : r.chooseDateFirst}
                     >
                       <div className="relative">
                         <select
@@ -395,21 +524,21 @@ export function Reservations() {
                           aria-required="true"
                           className={`${inputClass(!!errors.time)} cursor-pointer pr-8 ${data.time ? '' : 'text-charcoal/40'}`}
                         >
-                          <option value="">Select a time</option>
+                          <option value="">{r.selectTime}</option>
                           {slots.lunch.length > 0 && (
-                            <optgroup label="Lunch">
-                              {slots.lunch.map((t) => (
-                                <option key={t} value={t}>
-                                  {t}
+                            <optgroup label={r.lunch}>
+                              {slots.lunch.map((s) => (
+                                <option key={s} value={s}>
+                                  {s}
                                 </option>
                               ))}
                             </optgroup>
                           )}
                           {slots.dinner.length > 0 && (
-                            <optgroup label="Dinner">
-                              {slots.dinner.map((t) => (
-                                <option key={t} value={t}>
-                                  {t}
+                            <optgroup label={r.dinner}>
+                              {slots.dinner.map((s) => (
+                                <option key={s} value={s}>
+                                  {s}
                                 </option>
                               ))}
                             </optgroup>
@@ -425,9 +554,9 @@ export function Reservations() {
 
                     <Field
                       id="guests"
-                      label="Number of guests"
-                      error={errors.guests}
-                      hint={`Up to ${MAX_ONLINE_PARTY} guests online`}
+                      label={r.guests}
+                      error={errorText('guests')}
+                      hint={r.upTo(MAX_ONLINE_PARTY)}
                       className="sm:col-span-2"
                     >
                       <div className="mt-2 flex items-center justify-between border-b border-charcoal/25 py-1.5">
@@ -435,7 +564,7 @@ export function Reservations() {
                           type="button"
                           onClick={() => update('guests', Math.max(1, data.guests - 1))}
                           disabled={data.guests <= 1}
-                          aria-label="Decrease number of guests"
+                          aria-label={r.decrease}
                           className="flex size-11 cursor-pointer items-center justify-center border border-charcoal/20 text-charcoal transition-colors hover:border-gold hover:text-gold disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Minus className="size-4" strokeWidth={1.25} />
@@ -456,14 +585,14 @@ export function Reservations() {
                             className="w-12 appearance-none bg-transparent text-center font-serif text-3xl text-charcoal focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
                           />
                           <span aria-hidden className="text-sm text-muted">
-                            {data.guests === 1 ? 'guest' : 'guests'}
+                            {guestWord(data.guests)}
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => update('guests', Math.min(MAX_ONLINE_PARTY, data.guests + 1))}
                           disabled={data.guests >= MAX_ONLINE_PARTY}
-                          aria-label="Increase number of guests"
+                          aria-label={r.increase}
                           className="flex size-11 cursor-pointer items-center justify-center border border-charcoal/20 text-charcoal transition-colors hover:border-gold hover:text-gold disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Plus className="size-4" strokeWidth={1.25} />
@@ -473,10 +602,10 @@ export function Reservations() {
 
                     <Field
                       id="requests"
-                      label="Special requests"
-                      optional
-                      error={errors.requests}
-                      hint={`${data.requests.length}/500 · Allergies, occasions, seating preferences`}
+                      label={r.requests}
+                      optionalLabel={r.optional}
+                      error={errorText('requests')}
+                      hint={r.requestsHint(data.requests.length)}
                       className="sm:col-span-2"
                     >
                       <textarea
@@ -484,7 +613,7 @@ export function Reservations() {
                         name="requests"
                         rows={3}
                         maxLength={500}
-                        placeholder="Celebrating an anniversary, a table by the window…"
+                        placeholder={r.requestsPlaceholder}
                         value={data.requests}
                         onChange={onChange('requests')}
                         onBlur={onBlur('requests')}
@@ -496,17 +625,27 @@ export function Reservations() {
                   </fieldset>
 
                   <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="max-w-xs text-xs leading-relaxed text-muted">
-                      By booking you agree to our cancellation policy: please let us know 24 hours ahead.
-                    </p>
-                    <Button type="submit" variant="dark" disabled={submitting} arrow={!submitting} aria-live="polite">
+                    <p className="max-w-xs text-xs leading-relaxed text-muted">{r.policy}</p>
+                    <Button
+                      type="submit"
+                      variant="dark"
+                      disabled={submitting}
+                      arrow={!submitting}
+                      aria-live="polite"
+                      className="w-full whitespace-nowrap sm:w-auto"
+                    >
                       {submitting ? (
                         <>
                           <LoaderCircle aria-hidden className="size-4 animate-spin" strokeWidth={1.5} />
-                          Sending…
+                          {r.sending}
+                        </>
+                      ) : method === 'whatsapp' ? (
+                        <>
+                          <WhatsAppIcon className="size-4" />
+                          {r.submitWhatsapp}
                         </>
                       ) : (
-                        'Request Reservation'
+                        r.submitEmail
                       )}
                     </Button>
                   </div>

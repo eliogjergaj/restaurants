@@ -1,24 +1,26 @@
 /**
  * Restaurant details.
- * IMPORTANT: La Tavola is a fictional restaurant. The address, phone number and
- * email below are placeholders and must be replaced with real details before launch.
+ *
+ * The street address is an example and should be replaced before launch.
+ * There is deliberately NO phone number or email address here: guests reach the
+ * restaurant through WhatsApp and the reservation form, configured privately in
+ * src/lib/contact.ts, so those details are never displayed on the site.
  */
+import type { L } from '../i18n/lang'
 
 export const SITE = {
   name: 'La Tavola',
-  tagline: 'Cucina Italiana Contemporanea',
-  description:
-    'Modern Italian dining in the heart of Rome. Traditional recipes, seasonal ingredients and contemporary craft, served with warmth since 2009.',
+  description: {
+    sq: 'Kuzhinë italiane moderne në zemër të Romës. Receta tradicionale, përbërës sezonalë dhe mjeshtëri bashkëkohore, të shërbyera me ngrohtësi që nga viti 2009.',
+    en: 'Modern Italian dining in the heart of Rome. Traditional recipes, seasonal ingredients and contemporary craft, served with warmth since 2009.',
+  } satisfies L,
   address: {
     street: 'Via della Tavola 18',
     city: '00186 Roma, Italia',
-    note: 'Fictional placeholder address',
+    note: { sq: 'Adresë shembull', en: 'Example address' } satisfies L,
   },
   /** Used for the "Get Directions" link and the click-to-load map. */
   mapQuery: 'Piazza Navona, Roma',
-  phone: '+39 06 0000 0000',
-  phoneHref: 'tel:+390600000000',
-  email: 'reservations@latavola.example',
   social: {
     instagram: 'https://www.instagram.com/',
     facebook: 'https://www.facebook.com/',
@@ -27,17 +29,34 @@ export const SITE = {
 } as const
 
 export interface OpeningHours {
-  days: string
-  short: string
-  hours: string
+  days: L
+  short: L
+  hours: L
   closed?: boolean
 }
 
 export const OPENING_HOURS: OpeningHours[] = [
-  { days: 'Monday', short: 'Mon', hours: 'Closed', closed: true },
-  { days: 'Tuesday – Thursday', short: 'Tue–Thu', hours: '12:00 – 23:00' },
-  { days: 'Friday – Saturday', short: 'Fri–Sat', hours: '12:00 – 23:30' },
-  { days: 'Sunday', short: 'Sun', hours: '12:00 – 22:00' },
+  {
+    days: { sq: 'E hënë', en: 'Monday' },
+    short: { sq: 'Hën', en: 'Mon' },
+    hours: { sq: 'Mbyllur', en: 'Closed' },
+    closed: true,
+  },
+  {
+    days: { sq: 'E martë – E enjte', en: 'Tuesday – Thursday' },
+    short: { sq: 'Mar–Enj', en: 'Tue–Thu' },
+    hours: { sq: '12:00 – 23:00', en: '12:00 – 23:00' },
+  },
+  {
+    days: { sq: 'E premte – E shtunë', en: 'Friday – Saturday' },
+    short: { sq: 'Pre–Sht', en: 'Fri–Sat' },
+    hours: { sq: '12:00 – 23:30', en: '12:00 – 23:30' },
+  },
+  {
+    days: { sq: 'E diel', en: 'Sunday' },
+    short: { sq: 'Die', en: 'Sun' },
+    hours: { sq: '12:00 – 22:00', en: '12:00 – 22:00' },
+  },
 ]
 
 /** Bookable seatings. Kitchen closes between lunch and dinner service. */

@@ -6,25 +6,27 @@ interface FieldProps {
   label: string
   error?: string
   hint?: ReactNode
-  optional?: boolean
+  /** When set, the field is optional and this text (e.g. "Optional") is shown instead of the * marker. */
+  optionalLabel?: string
   className?: string
   children: ReactNode
 }
 
 /** Label, control and accessible error/hint text for a single form field. */
-export function Field({ id, label, error, hint, optional, className = '', children }: FieldProps) {
+export function Field({ id, label, error, hint, optionalLabel, className = '', children }: FieldProps) {
+  const optional = Boolean(optionalLabel)
   return (
     <div className={className}>
       <label htmlFor={id} className="flex items-baseline justify-between text-[0.64rem] font-semibold uppercase tracking-[0.2em] text-charcoal/80">
         <span>
           {label}
           {!optional && (
-            <span aria-hidden className="ml-1 text-gold">
+            <span aria-hidden className="ml-1 text-gold-deep">
               *
             </span>
           )}
         </span>
-        {optional && <span className="font-normal normal-case tracking-normal text-muted">Optional</span>}
+        {optional && <span className="font-normal normal-case tracking-normal text-muted">{optionalLabel}</span>}
       </label>
       {children}
       {error ? (

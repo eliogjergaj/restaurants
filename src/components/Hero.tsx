@@ -3,12 +3,14 @@ import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { photoSrcSet, photoUrl } from '../lib/images'
 import { scrollToSection } from '../lib/scroll'
 import { ButtonLink } from './ui/Button'
+import { useI18n } from '../i18n/useI18n'
 
 const ease = [0.22, 1, 0.36, 1] as const
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null)
   const reduce = useReducedMotion()
+  const { t, to } = useI18n()
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
   const imageY = useTransform(scrollYProgress, [0, 1], ['0%', reduce ? '0%' : '18%'])
   const contentY = useTransform(scrollYProgress, [0, 1], ['0%', reduce ? '0%' : '30%'])
@@ -37,7 +39,7 @@ export function Hero() {
           src={photoUrl('heroTable', 1920)}
           srcSet={photoSrcSet('heroTable', [768, 1280, 1920])}
           sizes="100vw"
-          alt="Guests being served a beautifully plated dish at a candlelit table at La Tavola"
+          alt={t.hero.imageAlt}
           fetchPriority="high"
           decoding="async"
           className="h-[118%] w-full object-cover object-[60%_center]"
@@ -64,7 +66,7 @@ export function Hero() {
       >
         <motion.p {...rise(0.3)} className="eyebrow flex items-center gap-4">
           <span aria-hidden className="h-px w-10 bg-gold" />
-          Authentic Italian Dining
+          {t.hero.eyebrow}
         </motion.p>
 
         <h1 id="hero-title" className="display mt-7 max-w-5xl text-[3.1rem] text-ivory sm:text-7xl lg:text-[6.6rem] xl:text-[7.4rem]">
@@ -75,7 +77,7 @@ export function Hero() {
               animate={reduce ? { opacity: 1 } : { y: 0 }}
               transition={{ duration: 1.3, delay: 0.45, ease }}
             >
-              A Taste of Italy,
+              {t.hero.line1}
             </motion.span>
           </span>
           <span className="block overflow-hidden pb-[0.08em]">
@@ -85,21 +87,21 @@ export function Hero() {
               animate={reduce ? { opacity: 1 } : { y: 0 }}
               transition={{ duration: 1.3, delay: 0.6, ease }}
             >
-              At Every Table.
+              {t.hero.line2}
             </motion.span>
           </span>
         </h1>
 
         <motion.p {...rise(0.9)} className="mt-7 max-w-md text-[0.95rem] leading-relaxed text-ivory/75 sm:text-lg">
-          Experience authentic Italian cuisine, crafted with passion and served with elegance.
+          {t.hero.text}
         </motion.p>
 
         <motion.div {...rise(1.05)} className="mt-10 flex flex-col gap-3 sm:flex-row sm:gap-4">
-          <ButtonLink to="/menu" variant="gold" arrow>
-            Explore Our Menu
+          <ButtonLink to={to('menu')} variant="gold" arrow>
+            {t.hero.ctaMenu}
           </ButtonLink>
-          <ButtonLink to="/reservations" variant="outline-light">
-            Reserve a Table
+          <ButtonLink to={to('reservations')} variant="outline-light">
+            {t.hero.ctaReserve}
           </ButtonLink>
         </motion.div>
       </motion.div>
@@ -111,21 +113,23 @@ export function Hero() {
         transition={{ delay: 1.5, duration: 1 }}
         className="absolute bottom-32 right-14 hidden flex-col items-end gap-1 text-right text-[0.65rem] uppercase tracking-[0.3em] text-ivory/55 xl:flex"
       >
-        <span>Est. 2009</span>
-        <span className="text-gold">Roma · Centro Storico</span>
+        <span>{t.hero.est}</span>
+        <span className="text-gold">{t.hero.place}</span>
       </motion.div>
 
       {/* Scroll indicator */}
       <motion.a
         href="#story"
         onClick={go('story')}
-        aria-label="Scroll to Our Story"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.8, duration: 1 }}
         className="group absolute bottom-6 left-1/2 hidden -translate-x-1/2 sm:flex [@media(max-height:640px)]:hidden flex-col items-center gap-3 p-2 text-ivory/60 transition-colors hover:text-gold"
       >
-        <span className="text-[0.58rem] uppercase tracking-[0.4em]">Scroll</span>
+        <span className="text-[0.62rem] uppercase tracking-[0.4em]">
+          {t.hero.scroll}
+          <span className="sr-only">, {t.hero.scrollLabel}</span>
+        </span>
         <span aria-hidden className="relative block h-12 w-px overflow-hidden bg-ivory/20">
           <motion.span
             className="absolute inset-x-0 top-0 h-1/2 bg-gold"

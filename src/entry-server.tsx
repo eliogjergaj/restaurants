@@ -6,7 +6,8 @@ import { StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
 import App from './App'
 
-export { ROUTES, NOT_FOUND_META, SITE_URL, canonicalUrl } from './data/routes'
+export { PATHS, PAGE_KEYS, PAGE_META, NOT_FOUND_META, SITE_URL, canonicalUrl } from './data/routes'
+export { LANGS, DEFAULT_LANG, LOCALE, OG_LOCALE } from './i18n/lang'
 
 export function render(path: string): string {
   return renderToString(
